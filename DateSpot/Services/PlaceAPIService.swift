@@ -9,91 +9,121 @@ import Foundation
 
 final class PlaceAPIService {
     
-    private let baseURL = "https://overpass-api.de/api/interpreter"
+    private let baseURL =
+    "https://overpass-api.de/api/interperter"
     
-    func fetchPlaces(latitude: Double, longitude: Double) async throws -> [Place] {
+    func fetchPlaces (
+        latitude: Double,
+        longitude: Double,
+        category: PlaceCategory
+    ) async throws -> [Place] {
         
-        let query = """
-        [out:json][timeout:25];
-        (
-            node(around:1500,\(latitude),\(longitude))["amenity"~"restaurant|cafe"];
+        let filter: String
+        
+        switch category {
+        case .restaurant:
+            filter = #"["amenity"="restaurant"]"#
             
-        );
-        out body;
-        """
-        
-        guard var components = URLComponents(string: baseURL) else {
-            throw URLError(.badURL)
+        case .cafe:
+            filter = #"["amenity"="cafe"]"#
+            
+        case .activities:
+            filter = #"["leisure"~"sports_centre|fitness_center|bowling_alley"]"#
+            
+        case .entertainment:
+            filter = #"["amenity"~"cinema|theatre|arts_centre]"#
+        case .outdoors:
+            filter = #"["leisure"~"park|garden|nature_reserve"]"#
         }
         
-        components.queryItems = [
-            URLQueryItem(name: "data", value: query)
-        ]
+        let query = """
+            [out:json][timeout:25];
+        (
+            nwr(around:3000,\(latitude),\(longitude))\(filter)];
+        );
+        out center;
+        """
         
-        guard let url = components.url else {
+        guard let url = URL(
+            string:baseURL
+        ) else {
             throw URLError(.badURL)
         }
         
         var request = URLRequest(url:url)
-        request.httpMethod = "GET"
-        request.timeoutInterval = 30
+        request.httpMethod = "POST"
+        request.timeoutInterval = 45
+        request.setValue("application/x-www-form-urlencoder", forHTTPHeaderField: "Content-Type"
+        )
         
-        let (data, response) = try await URLSession.shared.data(for:request)
+        var components = URLComponents()
+        components.queryItems = [
+            URLQueryItem(name: "data", value: query)
+        ]
         
-        if let jsonString = String(data: data, encoding: .utf8) {
-            print("===== OVERPASS API RESPONSE =====")
-            print(jsonString)
-        }
+        request.httpBody = components
+            .percentEncodedQuery?
+            .data(using: .utf8)
+        
+        let (data,response) = try await URLSession.shared.data(for: request
+        )
         
         guard let httpResponse = response as? HTTPURLResponse,
               (200...299).contains(httpResponse.statusCode) else {
             throw URLError(.badServerResponse)
         }
         
-        let decodedResponse = try JSONDecoder().decode(
-            OverpassResponse.self,
-            from: data
-        
+        let decodedResposne = try JSONDecoder().decode(OverpassResponse.self, from: data
         )
         
-        return decodedResponse.elements.compactMap { element -> Place? in
+        return decodedResposne.elements.compactMap {
+            element in
             
-            guard let name = element.tags["name"],
-                  let amenity = element.tags["amenity"] else {
+            guard let name = element.tags?["name"] else {
                 return nil
             }
             
-            let category: PlaceCategory =
-            amenity == "cafe" ? .cafe : .restaurant
+            guard let latitude = element.lat ?? element.center?.lat,
+                  let longitude = element.lon ?? element.center?.lon else {
+                return nil
+            }
             
-            let houseNumber = element.tags["addr:housenumber"] ?? ""
-            let street = element.tags["addr:street"] ?? ""
-            let city = element.tags["addr:city"] ?? ""
+            let tags = element.tags ?? [:]
             
-            let addressParts = [houseNumber, street, city]
+            let streetAddress = [
+                tags["addr:housenumber"],
+                tags["addr:street"]
+            ]
+                .compactMap { $0 }
+                .joined(separator: " ")
+            
+            let address = [
+                streetAddress,
+                tags["addr:city"] ?? ""
+            ]
                 .filter { !$0.isEmpty }
+                .joined(separator: ", ")
             
-            let address = addressParts.isEmpty
-                ? "Address not available"
-            : addressParts.joined(separator: " ")
-            
-            let cuisine = element.tags["cuisine"] ?? amenity
+            let description = tags["cuisine"]
+                ?? tags["decription"]
+            ?? category.rawValue
             
             return Place(
-                id: String(element.id),
+                id: "\(element.type)-\(element.id)",
                 name: name,
                 category: category,
-                address: address,
+                address: address.isEmpty
+                    ? "Address not available"
+                    : address,
+                latitude: latitude,
+                longitude: longitude,
                 rating: nil,
                 priceLevel: nil,
-                description: "Type: \(cuisine)",
+                description: description,
                 isRated: false
-            
-        )
-            
+            )
         }
     }
-    
 }
 
 private struct OverpassResponse: Decodable {
@@ -101,6 +131,15 @@ private struct OverpassResponse: Decodable {
 }
 
 private struct OverpassElement: Decodable {
+    let type: String
     let id: Int
-    let tags: [String: String]
+    let lat: Double?
+    let lon: Double?
+    let center: OverpassCoordinate?
+    let tags: [String: String]?
+}
+
+private struct OverpassCoordinate: Decodable {
+    let lat: Double
+    let lon: Double
 }

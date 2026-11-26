@@ -12,8 +12,13 @@ struct Place: Identifiable, Codable, Hashable {
     let name: String
     let category: PlaceCategory
     let address: String
+    
+    let latitude: Double
+    let longitude: Double
+    
     let rating: Double?
     let priceLevel: Int?
+    
     let description: String
     let isRated: Bool
     

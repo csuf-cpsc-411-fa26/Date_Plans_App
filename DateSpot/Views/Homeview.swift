@@ -16,7 +16,7 @@ struct Homeview: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     VStack(alignment: .center, spacing: 8) {
-                        Text("DateSpot")
+                        Text("Date Spot")
                             .font(.largeTitle)
                             .fontWeight(.bold)
                         
