@@ -50,7 +50,7 @@ struct Homeview: View {
                     ForEach(PlaceCategory.allCases) {
                         category in
                         NavigationLink {
-                            CategoryDetailView(
+                            ExploreView(
                                 category: category,
                                 mode: selectedMode
                             )
@@ -84,37 +84,6 @@ struct Homeview: View {
             }
         }
     }
-}
-
-struct CategoryDetailView: View {
-    
-    let category: PlaceCategory
-    let mode: DateMode
-    
-    var body: some View {
-        VStack(spacing: 20) {
-            Image(systemName: category.icon)
-                .font(.system(size:60))
-                .foregroundStyle(.tint)
-            
-            Text(category.rawValue)
-                    .font(.largeTitle)
-                    .fontWeight(.bold)
-            
-            Text(
-                mode == .couple
-                ? "Find great places for two!"
-                : "Discover something fun for yourself"
-            )
-            .foregroundStyle(.secondary)
-            
-            Spacer()
-        
-        }
-        .padding()
-        .navigationTitle(category.rawValue)
-    }
-    
 }
 
 #Preview {
