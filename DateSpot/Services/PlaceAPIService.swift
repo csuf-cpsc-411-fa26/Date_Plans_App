@@ -6,140 +6,98 @@
 //
 
 import Foundation
+import MapKit
+import CoreLocation
 
+@MainActor
 final class PlaceAPIService {
     
-    private let baseURL =
-    "https://overpass-api.de/api/interperter"
-    
-    func fetchPlaces (
+    func fetchPlaces(
         latitude: Double,
         longitude: Double,
         category: PlaceCategory
     ) async throws -> [Place] {
         
-        let filter: String
+        let searchQuery: String
         
+        //Determine what type of place to search for
         switch category {
+            
         case .restaurant:
-            filter = #"["amenity"="restaurant"]"#
+            searchQuery = "Restaurants"
             
         case .cafe:
-            filter = #"["amenity"="cafe"]"#
+            searchQuery = "Coffee shops"
             
-        case .activities:
-            filter = #"["leisure"~"sports_centre|fitness_center|bowling_alley"]"#
+        case .outdoors:
+            searchQuery = "Parks"
             
         case .entertainment:
-            filter = #"["amenity"~"cinema|theatre|arts_centre]"#
-        case .outdoors:
-            filter = #"["leisure"~"park|garden|nature_reserve"]"#
-        }
-        
-        let query = """
-            [out:json][timeout:25];
-        (
-            nwr(around:3000,\(latitude),\(longitude))\(filter)];
-        );
-        out center;
-        """
-        
-        guard let url = URL(
-            string:baseURL
-        ) else {
-            throw URLError(.badURL)
-        }
-        
-        var request = URLRequest(url:url)
-        request.httpMethod = "POST"
-        request.timeoutInterval = 45
-        request.setValue("application/x-www-form-urlencoder", forHTTPHeaderField: "Content-Type"
-        )
-        
-        var components = URLComponents()
-        components.queryItems = [
-            URLQueryItem(name: "data", value: query)
-        ]
-        
-        request.httpBody = components
-            .percentEncodedQuery?
-            .data(using: .utf8)
-        
-        let (data,response) = try await URLSession.shared.data(for: request
-        )
-        
-        guard let httpResponse = response as? HTTPURLResponse,
-              (200...299).contains(httpResponse.statusCode) else {
-            throw URLError(.badServerResponse)
-        }
-        
-        let decodedResposne = try JSONDecoder().decode(OverpassResponse.self, from: data
-        )
-        
-        return decodedResposne.elements.compactMap {
-            element in
+            searchQuery = "Entertainment"
             
-            guard let name = element.tags?["name"] else {
+        case .activities:
+            searchQuery = "Recreational activities"
+            
+        }
+        
+        // Set the search location
+        
+        let coordinate = CLLocationCoordinate2D(
+            latitude: latitude,
+            longitude: longitude
+        
+        )
+        
+        // Define the search region
+        
+        let region = MKCoordinateRegion(
+            center: coordinate,
+            latitudinalMeters: 6000,
+            longitudinalMeters: 6000
+        )
+        
+        //Configure the search request
+        
+        let request = MKLocalSearch.Request()
+        
+        request.naturalLanguageQuery = searchQuery
+        request.region = region
+        request.resultTypes = .pointOfInterest
+        
+        // Perform the search
+        
+        let search = MKLocalSearch(request: request)
+        
+        let response = try await search.start()
+        
+        //Convert MapKit results into Place Objects
+        return response.mapItems.compactMap { item in
+        
+            guard let name = item.name else {
                 return nil
             }
             
-            guard let latitude = element.lat ?? element.center?.lat,
-                  let longitude = element.lon ?? element.center?.lon else {
-                return nil
-            }
+            let coordinate = item.location.coordinate
             
-            let tags = element.tags ?? [:]
+            let address = item.address?.fullAddress
+                ?? "Address not available"
             
-            let streetAddress = [
-                tags["addr:housenumber"],
-                tags["addr:street"]
-            ]
-                .compactMap { $0 }
-                .joined(separator: " ")
-            
-            let address = [
-                streetAddress,
-                tags["addr:city"] ?? ""
-            ]
-                .filter { !$0.isEmpty }
-                .joined(separator: ", ")
-            
-            let description = tags["cuisine"]
-                ?? tags["decription"]
-            ?? category.rawValue
+            let id = item.identifier?.rawValue
+            ?? "\(name)-\(coordinate.latitude)-\(coordinate.longitude)"
             
             return Place(
-                id: "\(element.type)-\(element.id)",
+                id: id,
                 name: name,
                 category: category,
-                address: address.isEmpty
-                    ? "Address not available"
-                    : address,
-                latitude: latitude,
-                longitude: longitude,
+                address: address,
+                latitude: coordinate.latitude,
+                longitude: coordinate.longitude,
                 rating: nil,
                 priceLevel: nil,
-                description: description,
+                description: category.rawValue,
                 isRated: false
             )
-        }
+            
+            }
     }
-}
-
-private struct OverpassResponse: Decodable {
-    let elements: [OverpassElement]
-}
-
-private struct OverpassElement: Decodable {
-    let type: String
-    let id: Int
-    let lat: Double?
-    let lon: Double?
-    let center: OverpassCoordinate?
-    let tags: [String: String]?
-}
-
-private struct OverpassCoordinate: Decodable {
-    let lat: Double
-    let lon: Double
 }

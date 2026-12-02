@@ -28,7 +28,7 @@ struct Homeview: View {
                     .multilineTextAlignment(.center)
                     
                     VStack(alignment: .center, spacing: 12){
-                        Text("Who are you going with?")
+                        Text("Solo or Duo?")
                             .font(.headline)
                         
                         Picker("Date Mode", selection: $selectedMode) {
@@ -82,10 +82,25 @@ struct Homeview: View {
                 }
                 .padding()
             }
+            
+            // saved places button
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    NavigationLink {
+                        SavedPlacesView()
+                    } label: {
+                        Image(systemName: "heart.fill")
+                            .font(.title2)
+                            .foregroundStyle(.pink)
+                    }
+                    .accessibilityLabel("Saved Places")
+                    }
+                }
+            }
         }
     }
-}
 
 #Preview {
     Homeview()
+        .environmentObject(SavedPlacesViewModel())
 }

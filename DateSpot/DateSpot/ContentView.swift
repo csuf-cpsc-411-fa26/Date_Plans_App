@@ -9,8 +9,13 @@ import SwiftUI
 
 struct ContentView: View {
     
+    @StateObject private var savedPlacesViewModel =
+        SavedPlacesViewModel()
+    
     var body: some View {
+        
         Homeview()
+            .environmentObject(savedPlacesViewModel)
     }
 }
 

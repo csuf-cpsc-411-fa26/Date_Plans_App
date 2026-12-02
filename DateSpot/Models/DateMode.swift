@@ -7,7 +7,7 @@
 
 import Foundation
 
-enum DateMode: String, CaseIterable, Identifiable {
+enum DateMode: String, CaseIterable, Identifiable, Codable {
     case couple = "Couple Date"
     case solo = "Solo Date"
     

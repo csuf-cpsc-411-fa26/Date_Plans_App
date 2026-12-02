@@ -48,7 +48,7 @@ struct ExploreView: View {
                 }
                 
                 .padding()
-                .backgroundStyle(Color(.secondarySystemBackground))
+                .background(Color(.secondarySystemBackground))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 
                 //Loading state
@@ -72,7 +72,7 @@ struct ExploreView: View {
                             .font(.headline)
                         
                         Text(error)
-                        font(.subheadline)
+                            .font(.subheadline)
                             .foregroundStyle(.secondary)
                         
                         Button("Try Again") {
@@ -119,7 +119,7 @@ struct ExploreView: View {
                                         .font(.title2)
                                         .foregroundStyle(.pink)
                                         .frame(width: 55, height: 55)
-                                        .backgroundStyle(.pink.opacity(0.12))
+                                        .background(.pink.opacity(0.12))
                                         .clipShape(
                                             RoundedRectangle(cornerRadius: 12)
                                         )
@@ -140,7 +140,7 @@ struct ExploreView: View {
                                 
                                 Label(
                                     place.address,
-                                    systemImage: "mapping.and.ellipse"
+                                    systemImage: "mappin.and.ellipse"
                                 )
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
@@ -155,7 +155,7 @@ struct ExploreView: View {
                                 alignment: .leading
                                 
                             )
-                            .backgroundStyle(Color(.secondarySystemBackground))
+                            .background(Color(.secondarySystemBackground))
                             .clipShape(
                                 RoundedRectangle(cornerRadius: 16)
                             )
@@ -179,14 +179,22 @@ struct ExploreView: View {
         
         private func loadPlaces() async {
             
-            await viewModel.searchPlaces(latitude: 33.8704, longtitude: -117.9242, category: category
+            await viewModel.searchPlaces(
+                latitude: 33.8704,
+                longitude: -117.9242,
+                category: category
             )
         }
     }
     
     #Preview {
         NavigationStack {
-            ExploreView(category: .restaurant, mode: .couple)
+            ExploreView(
+                category: .restaurant,
+                mode: .couple
+            )
         }
+        .environmentObject(SavedPlacesViewModel())
     }
+
 

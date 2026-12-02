@@ -32,7 +32,7 @@ final class PlaceSearchViewModel: ObservableObject {
 
 func searchPlaces(
     latitude: Double,
-    longtitude: Double,
+    longitude: Double,
     category: PlaceCategory
 ) async {
     
@@ -47,7 +47,7 @@ func searchPlaces(
     do {
         places = try await apiService.fetchPlaces(
             latitude: latitude,
-            longitude: longtitude,
+            longitude: longitude,
             category: category
         )
         
