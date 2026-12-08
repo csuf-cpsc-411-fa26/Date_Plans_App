@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import CoreLocation
 
 struct ExploreView: View {
     
@@ -13,6 +14,24 @@ struct ExploreView: View {
     let mode: DateMode
     
     @StateObject private var viewModel = PlaceSearchViewModel()
+    
+    @StateObject private var locationManager = LocationManager()
+    
+    @AppStorage("userPreferences")
+    private var storedPreferences: Data = Data()
+    
+    private var preferences: UserPreferences {
+        
+        if let decodedPreferences = try? JSONDecoder().decode(
+            UserPreferences.self,
+            from: storedPreferences
+            
+        ) {
+            return decodedPreferences
+        }
+        
+        return UserPreferences()
+    }
     
     var body: some View {
         
@@ -53,13 +72,36 @@ struct ExploreView: View {
                 
                 //Loading state
                 
-                if viewModel.isLoading {
                     
-                    ProgressView("Finding places...")
+                if let locationError = locationManager.errorMessage {
+                      
+                        ContentUnavailableView(
+                        "Location Unavailable",
+                        systemImage: "location.slash",
+                        description: Text(locationError)
+                        
+                    )
+                        
+                        Button("Try Again") {
+                            locationManager.requestLocation()
+                        }
+                        .buttonStyle(.borderedProminent)
+                    
+                    //Error state
+                } else if locationManager.location == nil {
+                    
+                    ProgressView("Finding your location...")
                         .frame(maxWidth: .infinity)
                         .padding(40)
                     
-                    //Error state
+                //Places loading state
+                } else if viewModel.isLoading {
+                    
+                    ProgressView ("Finding places...")
+                        .frame(maxWidth: .infinity)
+                        .padding(40)
+                    
+                    //Places error state
                 } else if let error = viewModel.errorMessage {
                     
                     VStack(spacing: 15) {
@@ -173,16 +215,30 @@ struct ExploreView: View {
             .navigationTitle("Explore")
             .navigationBarTitleDisplayMode(.inline)
             .task {
-                await loadPlaces()
+                locationManager.requestLocation()
+            }
+            .onChange(of: locationManager.location) {
+                if locationManager.location != nil {
+                    Task {
+                        await loadPlaces()
+                    }
+                }
             }
         }
         
         private func loadPlaces() async {
             
+            
+            guard let location = locationManager.location else {
+                locationManager.requestLocation()
+                return
+            }
+            
             await viewModel.searchPlaces(
-                latitude: 33.8704,
-                longitude: -117.9242,
-                category: category
+                latitude: location.coordinate.latitude,
+                longitude: location.coordinate.longitude,
+                category: category,
+                searchDistance: preferences.searchDistance
             )
         }
     }

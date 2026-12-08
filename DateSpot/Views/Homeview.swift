@@ -6,10 +6,42 @@
 //
 
 import SwiftUI
+import CoreLocation
 
 struct Homeview: View {
     
     @State private var selectedMode: DateMode = .couple
+    
+    @StateObject private var weatherViewModel = WeatherViewModel()
+    
+    @StateObject private var locationManager = LocationManager()
+    
+    @AppStorage("userPreferences")
+    private var storedPreferences: Data = Data()
+    
+    private var preferences: UserPreferences {
+        
+        if let decodedPreferences = try? JSONDecoder().decode(UserPreferences.self, from: storedPreferences)
+        {
+            return decodedPreferences
+        }
+        
+        return UserPreferences()
+    }
+    
+    private var orderedCategories: [PlaceCategory] {
+        
+        let preferred = PlaceCategory.allCases.filter {
+            preferences.preferredCategories.contains($0)
+        }
+        
+        let remaining = PlaceCategory.allCases.filter {
+            !preferences.preferredCategories.contains($0)
+        }
+        
+        return preferred + remaining
+    }
+       
     
     var body: some View {
         NavigationStack {
@@ -43,11 +75,33 @@ struct Homeview: View {
                         .pickerStyle(.segmented)
                     }
                     
+                    if let error = locationManager.errorMessage {
+                        
+                        VStack(alignment: .leading, spacing: 8) {
+                    
+                            Text("Weather location unavailable")
+                                .font(.headline)
+                    
+                            Text(error)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                    
+                            Button("Try Again") {
+                                locationManager.requestLocation()
+                            }
+                            .foregroundStyle(.pink)
+                        }
+                
+                    } else {
+                
+                        WeatherView(viewModel: weatherViewModel)
+                    }
+                    
                     Text("Explore Categories")
                         .font(.title2)
                         .fontWeight(.bold)
                     
-                    ForEach(PlaceCategory.allCases) {
+                    ForEach(orderedCategories) {
                         category in
                         NavigationLink {
                             ExploreView(
@@ -85,7 +139,21 @@ struct Homeview: View {
             
             // saved places button
             .toolbar {
+                
+                //Preferences button
                 ToolbarItem(placement: .topBarLeading) {
+                    NavigationLink {
+                        PreferencesView()
+                    } label: {
+                        Image(systemName: "gearshape.fill")
+                            .font(.title2)
+                            .foregroundStyle(.pink)
+                    }
+                    .accessibilityLabel("Preferences")
+                }
+                
+                
+                ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink {
                         SavedPlacesView()
                     } label: {
@@ -97,7 +165,31 @@ struct Homeview: View {
                     }
                 }
             }
+        
+        .onAppear {
+            selectedMode = preferences.preferredMode
         }
+        .onChange(of: storedPreferences) {
+            selectedMode = preferences.preferredMode
+        }
+        .task {
+            if ProcessInfo.processInfo.enviornnment["XCODE_RUNNING_FOR_PREVIEWS"] != "1" {
+                locationManager.requestLocation()
+            }
+        }
+        .onChange(of: locationManager.location) {
+            if let location = locationManager.location {
+                
+                Task {
+                    await weatherViewModel.loadWeather(
+                        latitude: location.coordinate.latitude,
+                        longitude: location.coordinate.longitude)
+                }
+            }
+        }
+        
+        }
+    
     }
 
 #Preview {

@@ -15,7 +15,8 @@ final class PlaceAPIService {
     func fetchPlaces(
         latitude: Double,
         longitude: Double,
-        category: PlaceCategory
+        category: PlaceCategory,
+        searchDistance: Double = 5.0
     ) async throws -> [Place] {
         
         let searchQuery: String
@@ -50,10 +51,12 @@ final class PlaceAPIService {
         
         // Define the search region
         
+        let distanceInMeters = searchDistance * 1609.344
+        
         let region = MKCoordinateRegion(
             center: coordinate,
-            latitudinalMeters: 6000,
-            longitudinalMeters: 6000
+            latitudinalMeters: distanceInMeters * 2,
+            longitudinalMeters: distanceInMeters * 2
         )
         
         //Configure the search request
@@ -71,13 +74,34 @@ final class PlaceAPIService {
         let response = try await search.start()
         
         //Convert MapKit results into Place Objects
-        return response.mapItems.compactMap { item in
+        return response.mapItems.compactMap { item -> Place? in
         
             guard let name = item.name else {
                 return nil
             }
             
             let coordinate = item.location.coordinate
+            
+            //Calculate distance from the user
+            
+            let userLocation = CLLocation(
+                latitude: latitude,
+                longitude: longitude
+                
+            )
+            
+            let placeLocation = CLLocation(
+                latitude: coordinate.latitude,
+                longitude: coordinate.longitude
+            )
+            
+            let distance = userLocation.distance(from: placeLocation)
+            
+            //Exlcude places outside the preferred distance
+            guard distance <= distanceInMeters else {
+                return nil
+            }
+            
             
             let address = item.address?.fullAddress
                 ?? "Address not available"
