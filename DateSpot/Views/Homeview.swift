@@ -31,11 +31,11 @@ struct Homeview: View {
     
     private var orderedCategories: [PlaceCategory] {
         
-        let preferred = PlaceCategory.allCases.filter {
+        let preferred = PlaceCategory.exploreCategories.filter {
             preferences.preferredCategories.contains($0)
         }
         
-        let remaining = PlaceCategory.allCases.filter {
+        let remaining = PlaceCategory.exploreCategories.filter {
             !preferences.preferredCategories.contains($0)
         }
         
@@ -58,6 +58,33 @@ struct Homeview: View {
                     }
                     .frame(maxWidth: .infinity)
                     .multilineTextAlignment(.center)
+                    
+                    //Global Search
+                    
+                    NavigationLink {
+                        GlobalSearchView()
+                    } label: {
+                        
+                        HStack(spacing: 12) {
+                            
+                            Image(systemName: "magniyingglass")
+                                .foregroundStyle(.pink)
+                            
+                            Text("Search for any place...")
+                                .foregroundStyle(.secondary)
+                            
+                            Spacer()
+                            
+                            Image(systemName: "chevron.right")
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding()
+                        .background(Color(.secondarySystemBackground))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                    }
+                    
+                    .buttonStyle(.plain)
+                    
                     
                     VStack(alignment: .center, spacing: 12){
                         Text("Solo or Duo?")
@@ -152,8 +179,9 @@ struct Homeview: View {
                     .accessibilityLabel("Preferences")
                 }
                 
-                
+                //Saved places button
                 ToolbarItem(placement: .topBarTrailing) {
+                    
                     NavigationLink {
                         SavedPlacesView()
                     } label: {
@@ -166,33 +194,37 @@ struct Homeview: View {
                 }
             }
         
-        .onAppear {
-            selectedMode = preferences.preferredMode
-        }
-        .onChange(of: storedPreferences) {
-            selectedMode = preferences.preferredMode
-        }
-        .task {
-            if ProcessInfo.processInfo.enviornnment["XCODE_RUNNING_FOR_PREVIEWS"] != "1" {
-                locationManager.requestLocation()
+            .onAppear {
+                selectedMode = preferences.preferredMode
             }
-        }
-        .onChange(of: locationManager.location) {
-            if let location = locationManager.location {
-                
-                Task {
-                    await weatherViewModel.loadWeather(
-                        latitude: location.coordinate.latitude,
-                        longitude: location.coordinate.longitude)
+        
+            .onChange(of: storedPreferences) {
+            selectedMode = preferences.preferredMode
+            }
+        
+            .task {
+                if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] != "1" {
+                    locationManager.requestLocation()
                 }
             }
-        }
         
+            .onChange(of: locationManager.location) {
+            
+                if let location = locationManager.location {
+                
+                    Task {
+                        await weatherViewModel.loadWeather(
+                            latitude: location.coordinate.latitude,
+                            longitude: location.coordinate.longitude
+                        )
+                    }
+                }
+            }
         }
     
     }
 
-#Preview {
-    Homeview()
-        .environmentObject(SavedPlacesViewModel())
+    #Preview {
+        Homeview()
+            .environmentObject(SavedPlacesViewModel())
 }

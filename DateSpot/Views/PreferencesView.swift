@@ -34,21 +34,13 @@ struct PreferencesView: View {
                 .pickerStyle(.segmented)
             }
             
-            //Budget
-            Section("Budget") {
-                Picker("Budget Level", selection: $preferences.budget) {
-                    ForEach(BudgetLevel.allCases) { budget in
-                        Text("\(budget.symbol) - \(budget.rawValue)")
-                            .tag(budget)
-                    }
-                }
-            }
+           
                 
                 //Search Distance
                 
                 Section("Search Distance") {
                     
-                    Text("Maximum Distancce: \(Int(preferences.searchDistance)) miles")
+                    Text("Maximum Distance: \(Int(preferences.searchDistance)) miles")
                     Slider(value: $preferences.searchDistance,
                            in: 1...25,
                            step: 1
@@ -73,7 +65,7 @@ struct PreferencesView: View {
                 //Preferred Categories
                 Section("Preferred Categories") {
                     
-                    ForEach(PlaceCategory.allCases) {
+                    ForEach(PlaceCategory.exploreCategories) {
                         category in
                         Button {
                             
@@ -120,9 +112,6 @@ struct PreferencesView: View {
                 loadPreferences()
             }
             .onChange(of: preferences.preferredMode) {
-                savePreferences()
-            }
-            .onChange(of: preferences.budget) {
                 savePreferences()
             }
             .onChange(of: preferences.searchDistance) {

@@ -13,6 +13,7 @@ enum PlaceCategory: String, CaseIterable, Identifiable, Codable {
     case activities = "Activities"
     case outdoors = "Outdoor Spots"
     case entertainment = "Entertainment"
+    case general = "Other Places"
     
     var id: String {
         rawValue
@@ -30,6 +31,12 @@ enum PlaceCategory: String, CaseIterable, Identifiable, Codable {
             return "leaf"
         case .entertainment:
             return "film"
+        case .general:
+            return "mappin.and.ellipse"
         }
+    }
+    
+    static var exploreCategories: [PlaceCategory] {
+        allCases.filter{ $0 != .general}
     }
 }

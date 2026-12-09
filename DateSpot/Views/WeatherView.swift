@@ -38,7 +38,7 @@ struct WeatherView: View {
                     
                     VStack(alignment: .leading, spacing: 8) {
                         
-                        Text("\(weather.temperature, specifier: "%.0f)")°F")
+                        Text("\(weather.temperature, specifier: "%.0f")°F")
                             .font(.largeTitle)
                             .fontWeight(.bold)
                         
