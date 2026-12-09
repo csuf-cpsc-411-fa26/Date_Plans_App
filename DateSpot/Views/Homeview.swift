@@ -67,7 +67,7 @@ struct Homeview: View {
                         
                         HStack(spacing: 12) {
                             
-                            Image(systemName: "magniyingglass")
+                            Image(systemName: "magnifyingglass")
                                 .foregroundStyle(.pink)
                             
                             Text("Search for any place...")
